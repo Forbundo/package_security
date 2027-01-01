@@ -3,8 +3,10 @@
 Forbundos sikkerhedstjek som kommando. Installeres som udviklingspakke og kommer ikke med på den færdige side.
 
 ```bash
-pnpm add -D @forbundo/security-cli
+pnpm add -D https://github.com/Forbundo/package_security/releases/download/v0.1.1/forbundo-security-cli-0.1.1.tgz
 ```
+
+Pakken hentes som en fil her fra GitHub og kræver ingen nøgle. En ny version får en ny adresse, så den skal skiftes i `package.json`.
 
 | Kommando | Hvad den gør |
 |---|---|

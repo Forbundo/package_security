@@ -1,6 +1,6 @@
 {
   "name": "@forbundo/security-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Forbundo security CLI: manifest validation, source scanning, and rules for Cursor and Claude",
   "type": "module",
   "bin": {

@@ -89,7 +89,7 @@ describe("cursor sync", () => {
 
       const meta = JSON.parse(readFileSync(join(root, ".cursor", "forbundo-security.json"), "utf8"));
       assert.equal(meta.managedBy, "@forbundo/security-cli");
-      assert.equal(meta.cliVersion, "0.1.0");
+      assert.equal(meta.cliVersion, "0.1.1");
       assert.equal(meta.baselineVersion, "0.3.0");
       assert.deepEqual(meta.rules, rules);
 
@@ -246,7 +246,7 @@ describe("cursor sync", () => {
       const cli = runCli(["cursor", "sync", "--json", "--target", root]);
       assert.equal(cli.status, 0, cli.stderr || cli.stdout);
       const payload = JSON.parse(cli.stdout);
-      assert.equal(payload.toolVersion, "0.1.0");
+      assert.equal(payload.toolVersion, "0.1.1");
       assert.equal(payload.baselineVersion, "0.3.0");
       assert.equal(payload.result, "synced");
       assert.equal(payload.target, ".cursor/rules");

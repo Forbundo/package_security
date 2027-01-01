@@ -1,6 +1,6 @@
 {
   "name": "forbundo-security-action",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "GitHub Action launcher for the bundled Forbundo security CLI",
   "license": "MIT",

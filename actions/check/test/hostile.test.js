@@ -94,7 +94,7 @@ describe("hostile consumer package", () => {
       assert.equal(existsSync(join(fx.root, "CONSUMER_CLI_RAN")), false);
 
       const { payload } = runBundledJson(fx.root, [], { NODE_PATH: nodePath });
-      assert.equal(payload.toolVersion, "0.1.0");
+      assert.equal(payload.toolVersion, "0.1.1");
       assert.equal(payload.result, "warned");
     } finally {
       fx.cleanup();

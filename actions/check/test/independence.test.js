@@ -26,7 +26,7 @@ describe("consumer independence", () => {
 
       const { proc, payload } = runBundledJson(fx.root);
       assert.equal(proc.status, 0, proc.stderr || proc.stdout);
-      assert.equal(payload.toolVersion, "0.1.0");
+      assert.equal(payload.toolVersion, "0.1.1");
       assert.equal(payload.result, "pass");
 
       const launched = runAction(fx.root);
@@ -49,7 +49,7 @@ describe("consumer independence", () => {
       fx.commit("consumer-pkg");
       const { proc, payload } = runBundledJson(fx.root);
       assert.equal(proc.status, 0, proc.stderr || proc.stdout);
-      assert.equal(payload.toolVersion, "0.1.0");
+      assert.equal(payload.toolVersion, "0.1.1");
       assert.equal(payload.result, "warned");
     } finally {
       fx.cleanup();
