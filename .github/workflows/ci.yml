@@ -22,7 +22,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Repoets egen action, før nogen pakker bliver hentet.
+      # Repoets egne actions, før nogen pakker bliver hentet.
+      - uses: ./actions/check
+        with:
+          base-sha: ${{ github.event.pull_request.base.sha }}
       - uses: ./actions/scan
         with:
           known-vulnerabilities: fail

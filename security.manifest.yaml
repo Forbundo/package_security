@@ -1,0 +1,9 @@
+# Repoet er et værktøj uden server, login eller data. Filen er her, så actions/check også prøves på sig selv.
+schema_version: "1"
+manifest_status: draft
+application:
+  key: forbundo-security
+  name: Forbundos sikkerhedspakker
+  baseline_version: "0.3.0"
+personal_data_status: none
+personal_data: []
