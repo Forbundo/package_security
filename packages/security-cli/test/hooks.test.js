@@ -380,7 +380,7 @@ describe("forbundo-security hooks", () => {
       const empty = JSON.parse(
         runCli(["hooks", "status", "--json"], { cwd: fx.root }).stdout
       );
-      assert.equal(empty.toolVersion, "0.1.1");
+      assert.equal(empty.toolVersion, "0.1.2");
       assert.equal(empty.preCommit.status, "not_installed");
       assert.equal(empty.preCommit.managed, false);
 

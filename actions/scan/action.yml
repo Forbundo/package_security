@@ -5,7 +5,7 @@
 # only warn unless known-vulnerabilities is set to fail.
 #
 # Trust notes:
-# - Helpers (materialize-pr-commits.sh, compare.py) are read from this action's
+# - Helpers (materialize-pr-commits.sh, secret-scope.sh, compare.py) are read from this action's
 #   own checkout at the pinned ref via GITHUB_ACTION_PATH, never from the
 #   consumer tree.
 # - Scanners are installed into RUNNER_TEMP and called by absolute path.
@@ -91,20 +91,15 @@ runs:
         PR_HEAD: ${{ github.event.pull_request.head.sha }}
         BEFORE: ${{ github.event.before }}
         SHA: ${{ github.sha }}
+        REF: ${{ github.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         set -euo pipefail
         # --redact is required: without it, verbose output prints secret values.
         args=(git . --no-banner --redact --verbose --exit-code 1)
 
-        if [[ "${EVENT_NAME}" == "pull_request" ]]; then
-          echo "Scope: PR commits ${PR_BASE}..${PR_HEAD}"
-          args+=(--log-opts="${PR_BASE}..${PR_HEAD}")
-        elif [[ "${EVENT_NAME}" == "push" && -n "${BEFORE}" && "${BEFORE}" != "0000000000000000000000000000000000000000" ]]; then
-          echo "Scope: push commits ${BEFORE}..${SHA}"
-          args+=(--log-opts="${BEFORE}..${SHA}")
-        else
-          echo "Scope: full git history (${EVENT_NAME})"
-        fi
+        range="$(bash "${GITHUB_ACTION_PATH}/secret-scope.sh")"
+        [[ -z "${range}" ]] || args+=(--log-opts="${range}")
 
         "${FORBUNDO_SCAN_BIN}/gitleaks" "${args[@]}"
 

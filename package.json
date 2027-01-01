@@ -7,6 +7,6 @@
     "setup": "npm ci --ignore-scripts --prefix packages/security-cli && npm ci --ignore-scripts --prefix actions/check",
     "build": "npm run build --prefix actions/check",
     "test": "npm test --prefix packages/security-cli && npm test --prefix actions/check && npm run test:scan",
-    "test:scan": "bash actions/scan/test/pr-commits.sh && bash actions/scan/test/policy.sh"
+    "test:scan": "bash actions/scan/test/pr-commits.sh && bash actions/scan/test/scope.sh && bash actions/scan/test/policy.sh"
   }
 }

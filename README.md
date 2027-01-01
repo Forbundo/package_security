@@ -19,13 +19,15 @@ steps:
       fetch-depth: 0
       persist-credentials: false
   # Før pakkerne hentes, så ingen fremmed kode kører først.
-  - uses: Forbundo/package_security/actions/check@v0.1.0
+  - uses: Forbundo/package_security/actions/check@v0.1.2
     with:
       base-sha: ${{ github.event.pull_request.base.sha }}
-  - uses: Forbundo/package_security/actions/scan@v0.1.0
+  - uses: Forbundo/package_security/actions/scan@v0.1.2
 ```
 
 Skal kendte huller også stoppe, så tilføj `known-vulnerabilities: fail` under `with` til `scan`.
+
+`scan` gennemsøger kun det nye: de commits, der lige er sendt op, eller på en ny gren dem, der ikke er på hovedgrenen. En gammel hemmelighed stopper derfor ikke nye ændringer, men den bliver heller ikke fundet. Startes tjekket i hånden med `workflow_dispatch`, gennemsøger det hele historikken.
 
 Brug altid en bestemt version, aldrig `@main`.
 

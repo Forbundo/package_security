@@ -335,7 +335,7 @@ describe("forbundo-security precommit", () => {
       const proc = runCli(["precommit", "--json"], { cwd: fx.root });
       assert.equal(proc.status, 0, proc.stderr || proc.stdout);
       const payload = JSON.parse(proc.stdout);
-      assert.equal(payload.toolVersion, "0.1.1");
+      assert.equal(payload.toolVersion, "0.1.2");
       assert.equal(payload.result, "pass");
       assert.equal(payload.scope, "staged");
       assert.equal(payload.manifest.status, "skipped");

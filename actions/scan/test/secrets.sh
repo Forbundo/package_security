@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Secret-scan fixture selftest (A–E).
+# Secret-scan fixture selftest (A–F).
 # Uses ONLY synthetic, non-real credentials in throwaway git repos under $TMPDIR.
 # Never writes detectable secrets into this working tree.
 set -euo pipefail
 
 GITLEAKS_BIN="${GITLEAKS_BIN:-gitleaks}"
+SCOPE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/secret-scope.sh"
 if ! command -v "$GITLEAKS_BIN" >/dev/null 2>&1 && [[ -x "$GITLEAKS_BIN" ]]; then
   :
 elif ! command -v "$GITLEAKS_BIN" >/dev/null 2>&1; then
@@ -128,6 +129,37 @@ else
   echo "PASS E --redact hides secret value"
   pass=$((pass + 1))
 fi
+
+# F. new branch: an old secret on main does not stop it, a new one does
+F=$(mktemp -d)
+init_repo "$F"
+printf 'SLACK_BOT_TOKEN=%s\n' "$SYNTHETIC_SLACK" > "$F/old.txt"
+git -C "$F" add old.txt
+git -C "$F" commit -qm "old leak on main"
+git -C "$F" update-ref refs/remotes/origin/main HEAD
+scan_new_branch() {
+  local range
+  range=$(cd "$F" && EVENT_NAME=push BEFORE=0000000000000000000000000000000000000000 REF=refs/heads/feature \
+    DEFAULT_BRANCH=main SHA="$(git rev-parse HEAD)" bash "$SCOPE" 2>/dev/null)
+  [[ -n "$range" ]] || return 2
+  "$GITLEAKS_BIN" git "$F" --no-banner --redact --exit-code 1 --log-opts="$range" >/dev/null 2>&1
+}
+echo "clean" > "$F/ok.txt"
+git -C "$F" add ok.txt
+git -C "$F" commit -qm "clean change"
+set +e
+scan_new_branch
+ec=$?
+set -e
+assert_exit "F new branch, old secret on main PASS" 0 "$ec"
+printf 'SLACK_BOT_TOKEN=%s\n' "$SYNTHETIC_SLACK" > "$F/new.txt"
+git -C "$F" add new.txt
+git -C "$F" commit -qm "new leak"
+set +e
+scan_new_branch
+ec=$?
+set -e
+assert_exit "F new branch, new secret FAIL" 1 "$ec"
 
 echo "---"
 echo "selftest summary: pass=$pass fail=$fail"

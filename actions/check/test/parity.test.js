@@ -64,8 +64,8 @@ describe("CLI result parity", () => {
       assert.equal(cli.proc.status, 0, cli.proc.stderr);
       assert.equal(bundled.proc.status, cli.proc.status);
       assert.deepEqual(comparable(bundled.payload), comparable(cli.payload));
-      assert.equal(bundled.payload.toolVersion, "0.1.1");
-      assert.equal(cli.payload.toolVersion, "0.1.1");
+      assert.equal(bundled.payload.toolVersion, "0.1.2");
+      assert.equal(cli.payload.toolVersion, "0.1.2");
     } finally {
       fx.cleanup();
     }

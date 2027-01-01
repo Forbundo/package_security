@@ -20,9 +20,9 @@ const runtime = JSON.parse(
 );
 
 describe("baseline 0.3.0 action coupling", () => {
-  it("runtime.json pins action 0.1.1 → CLI 0.1.1 / baseline 0.3.0 / schema 1", () => {
-    assert.equal(runtime.actionVersion, "0.1.1");
-    assert.equal(runtime.cliVersion, "0.1.1");
+  it("runtime.json pins action 0.1.2 → CLI 0.1.2 / baseline 0.3.0 / schema 1", () => {
+    assert.equal(runtime.actionVersion, "0.1.2");
+    assert.equal(runtime.cliVersion, "0.1.2");
     assert.equal(runtime.baselineVersion, "0.3.0");
     assert.equal(runtime.manifestSchemaVersion, "1");
   });
@@ -43,7 +43,7 @@ describe("baseline 0.3.0 action coupling", () => {
     );
     assert.equal(proc.status, 0, proc.stderr || proc.stdout);
     const payload = JSON.parse(proc.stdout);
-    assert.equal(payload.toolVersion, "0.1.1");
+    assert.equal(payload.toolVersion, "0.1.2");
     assert.equal(payload.baselineVersion, "0.3.0");
     assert.equal(String(payload.schemaVersion), "1");
     assert.equal(payload.controls, 37);
@@ -60,7 +60,7 @@ describe("baseline 0.3.0 action coupling", () => {
       const { proc, payload } = runBundledJson(fx.root);
       assert.equal(proc.status, 0, proc.stderr || proc.stdout);
       assert.ok(payload);
-      assert.equal(payload.toolVersion, "0.1.1");
+      assert.equal(payload.toolVersion, "0.1.2");
       assert.equal(payload.result, "pass");
       assert.equal(payload.manifest.status, "validated");
       assert.equal(payload.manifest.errors, 0);

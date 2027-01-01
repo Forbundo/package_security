@@ -118,7 +118,7 @@ describe("CLI output and exit codes", () => {
     const result = runCli(["check", "--manifest", exampleManifest, "--json"]);
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const payload = JSON.parse(result.stdout);
-      assert.equal(payload.toolVersion, "0.1.1");
+      assert.equal(payload.toolVersion, "0.1.2");
     assert.equal(payload.baselineVersion, "0.3.0");
     assert.ok(payload.manifest);
     assert.ok(["pass", "fail"].includes(payload.result));

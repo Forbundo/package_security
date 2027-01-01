@@ -230,7 +230,7 @@ describe("scan CLI output", () => {
     const proc = runCli(["scan", "--scan-path", scanFixtures, "--json"]);
     assert.equal(proc.status, 0, proc.stderr || proc.stdout);
     const payload = JSON.parse(proc.stdout);
-    assert.equal(payload.toolVersion, "0.1.1");
+    assert.equal(payload.toolVersion, "0.1.2");
     assert.ok(["pass", "review"].includes(payload.result));
     assert.equal(payload.mode, "full");
     assert.equal(typeof payload.filesScanned, "number");
