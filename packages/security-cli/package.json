@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Forbundo/security.git",
+    "url": "git+https://github.com/Forbundo/package_security.git",
     "directory": "packages/security-cli"
   },
   "publishConfig": {

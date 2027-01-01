@@ -19,10 +19,10 @@ steps:
       fetch-depth: 0
       persist-credentials: false
   # Før pakkerne hentes, så ingen fremmed kode kører først.
-  - uses: Forbundo/security/actions/check@v0.1.0
+  - uses: Forbundo/package_security/actions/check@v0.1.0
     with:
       base-sha: ${{ github.event.pull_request.base.sha }}
-  - uses: Forbundo/security/actions/scan@v0.1.0
+  - uses: Forbundo/package_security/actions/scan@v0.1.0
 ```
 
 Skal kendte huller også stoppe, så tilføj `known-vulnerabilities: fail` under `with` til `scan`.

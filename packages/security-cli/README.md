@@ -33,4 +33,4 @@ Fejl i manifestet giver exit 1. Fund i koden er kun advarsler, for de skal vurde
 
 Den leder ikke efter hemmeligheder eller huller i pakker. Det gør `actions/scan`.
 
-Manifestets felter står i [`manifest/README.md`](https://github.com/Forbundo/security/blob/main/manifest/README.md).
+Manifestets felter står i [`manifest/README.md`](https://github.com/Forbundo/package_security/blob/main/manifest/README.md).
