@@ -1,0 +1,296 @@
+# Example application security manifest
+# Filename in real apps: security.manifest.yaml (repository root)
+# Fictional sample — no real secrets or production data.
+
+schema_version: "1"
+manifest_status: complete
+
+application:
+  key: example-app
+  name: Example App
+  owner: Eksempelforbundet
+  environments:
+    - development
+    - staging
+    - production
+  baseline_version: "0.3.0"
+  notes: >
+    baseline_version means the app is assessed against this baseline.
+    It does not mean all controls are automatically satisfied.
+
+entry_points:
+  - id: public-health
+    type: http
+    access: public
+    description: Unauthenticated health/readiness endpoint.
+    abuse_controls:
+      - rate_limiting
+
+  - id: app-web
+    type: http
+    access: authenticated
+    description: Browser/session HTTP entry for signed-in users.
+    authentication_source: forbundo-identity-session
+    authorization_model: server-side app policy with resource checks
+    abuse_controls:
+      - rate_limiting
+      - anti_automation
+
+  - id: admin-console
+    type: http
+    access: privileged
+    description: Privileged administration HTTP surfaces.
+    authentication_source: forbundo-identity-session
+    authorization_model: privileged role + deny-by-default
+
+  - id: club-sync
+    type: http
+    access: trusted_machine
+    description: Inbound sync API for an internal trusted service.
+    authentication_source: service-credential-reference
+    authorization_model: fixed service principal with scoped write access
+    abuse_controls:
+      - replay_protection
+
+  - id: email-webhook
+    type: webhook
+    access: trusted_machine
+    description: Delivery status webhook from email processor.
+    authentication_source: webhook-signature
+    abuse_controls:
+      - replay_protection
+
+  - id: nightly-retention
+    type: job
+    access: trusted_machine
+    description: Scheduled retention/erasure job.
+    authentication_source: scheduler-identity
+
+authentication:
+  mode: external_identity
+  provider: forbundo-identity
+  mfa_for_privileged_users: true
+  notes: Application does not own passwords or MFA enrollment.
+
+authorization:
+  model: app_owned
+  deny_by_default: true
+  resource_level_authorization: true
+  notes: Tenant/club membership and ownership checks are enforced server-side.
+
+data_stores:
+  - id: primary-db
+    type: database
+    provider: postgres
+    purpose: Primary application state
+    contains_personal_data: true
+    contains_sensitive_personal_data: true
+    environment: production
+
+  - id: session-cache
+    type: cache
+    provider: redis
+    purpose: Short-lived session and rate-limit state
+    contains_personal_data: true
+    contains_sensitive_personal_data: false
+    environment: production
+
+  - id: app-logs
+    type: logs
+    provider: platform-logs
+    purpose: Operational logging
+    contains_personal_data: false
+    contains_sensitive_personal_data: false
+    environment: production
+
+  - id: audit-log
+    type: logs
+    provider: platform-logs
+    purpose: Security and privileged-action audit trail
+    contains_personal_data: true
+    contains_sensitive_personal_data: false
+    environment: production
+
+  - id: email-provider
+    type: processor
+    provider: resend
+    purpose: Technical sink for transactional email delivery
+    contains_personal_data: true
+    contains_sensitive_personal_data: false
+    environment: production
+    notes: Technical sink. Legal/organisational processor is listed under processors.
+
+  - id: search-index
+    type: search_index
+    provider: meilisearch
+    purpose: Member directory search
+    contains_personal_data: true
+    contains_sensitive_personal_data: false
+    environment: production
+
+  - id: db-backups
+    type: backup
+    provider: postgres-backups
+    purpose: Point-in-time recovery for primary-db
+    contains_personal_data: true
+    contains_sensitive_personal_data: true
+    environment: production
+    notes: Immutable backups follow platform lifecycle.
+
+personal_data_status: inventoried
+
+personal_data:
+  - id: user-email
+    data_category: email
+    classification: PERSONAL
+    purpose: account_contact
+    legal_basis: legitimate_interest
+    storage:
+      - primary-db
+      - email-provider
+    subject_linkage:
+      type: identity_reference
+      field: identityUserId
+    retention:
+      type: account_lifetime
+    erasure:
+      strategy: delete
+      derived_copies:
+        - session-cache
+        - search-index
+    access_scope:
+      - authenticated_user
+      - administrator
+      - processor
+
+  - id: user-display-name
+    data_category: name
+    classification: PERSONAL
+    purpose: membership_display
+    legal_basis: contract
+    storage:
+      - primary-db
+      - search-index
+    subject_linkage:
+      type: identity_reference
+      field: identityUserId
+    retention:
+      type: relationship_lifetime
+    erasure:
+      strategy: delete
+      derived_copies:
+        - search-index
+    access_scope:
+      - authenticated_user
+      - administrator
+
+  - id: medical-note
+    data_category: health_note
+    classification: SENSITIVE_PERSONAL
+    purpose: event_safety
+    legal_basis: requires_review
+    storage:
+      - primary-db
+    subject_linkage:
+      type: local_person_reference
+      field: memberProfileId
+      system: example-app
+    retention:
+      type: fixed
+      duration: P1Y
+    erasure:
+      strategy: anonymize
+      anonymisation_description: >
+        Replace free-text medical note with an irreversible tokenised
+        placeholder and remove direct identifiers while retaining
+        non-identifying event safety statistics.
+    access_scope:
+      - privileged_user
+      - administrator
+    notes: Special-category-like content; legal basis intentionally requires_review.
+
+  - id: support-attachment-meta
+    data_category: support_metadata
+    classification: PERSONAL
+    purpose: support_follow_up
+    legal_basis: legitimate_interest
+    storage:
+      - primary-db
+    subject_linkage:
+      type: indirect
+      field: supportTicketId
+    retention:
+      type: fixed
+      duration: P90D
+    erasure:
+      strategy: delete
+    access_scope:
+      - administrator
+
+data_subject_capabilities:
+  discover:
+    status: supported
+    notes: Inventory and identity linkage cover primary stores.
+  export: supported
+  rectify:
+    status: partial
+    notes: Profile fields are rectifiable; historical audit events are not rewritten.
+  erase:
+    status: partial
+    notes: Active stores and known derived copies are erased/anonymised; backups follow platform lifecycle.
+  restrict: not_supported
+
+logging:
+  personal_data_allowed: false
+  sensitive_personal_data_allowed: false
+  store: app-logs
+
+audit:
+  enabled: true
+  store: audit-log
+  retention: P1Y
+
+processors:
+  - id: transactional-email
+    provider: resend
+    purpose: Send account and event emails
+    data_categories:
+      - email
+      - name
+    locations:
+      - USA
+    approved: true
+    notes: >
+      approved is internal metadata only and does not prove a valid DPA
+      or legal compliance. Technical sink is data_stores.email-provider.
+      locations document known hosting/processing regions for inventory;
+      they are not a legal transfer assessment.
+
+controls:
+  AUTH-002:
+    status: inherited
+    source: forbundo-identity
+    evidence:
+      - identity platform MFA policy for privileged roles
+  AUTHZ-004:
+    status: implemented
+    evidence:
+      - domain authorization tests for club-scoped resources
+      - negative IDOR tests in CI
+  CSRF-001:
+    status: implemented
+    evidence:
+      - framework CSRF/same-origin guarantees for cookie session mutations
+  NET-001:
+    status: inherited
+    source: vercel-platform
+    evidence:
+      - platform TLS termination for public HTTPS
+
+exceptions:
+  - id: EXC-001
+    control: DATA-006
+    reason: Immutable database backups retain deleted personal data until platform backup expiry.
+    review_date: "2027-01-01"
+    risk_acceptance_reference: internal-ticket-123
+    notes: Erasure covers active/primary stores and known derived copies only.

@@ -1,0 +1,9 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: wrong-baseline
+  name: Wrong Baseline
+  baseline_version: "9.9.9"
+controls:
+  AUTH-001:
+    status: implemented

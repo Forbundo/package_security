@@ -1,0 +1,6 @@
+{
+  "name": "@forbundo/security-cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trusted runtime metadata for the bundled Forbundo security CLI. Do not edit by hand."
+}

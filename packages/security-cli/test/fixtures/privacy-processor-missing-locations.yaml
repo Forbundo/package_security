@@ -1,0 +1,12 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: privacy-processor-missing-locations
+  name: Privacy Processor Missing Locations
+  baseline_version: "0.3.0"
+personal_data_status: none
+personal_data: []
+processors:
+  - id: transactional-email
+    provider: resend
+    purpose: Send transactional email

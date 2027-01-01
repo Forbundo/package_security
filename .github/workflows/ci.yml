@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Repoets egen action, før nogen pakker bliver hentet.
+      - uses: ./actions/scan
+        with:
+          known-vulnerabilities: fail
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm run setup
+      - run: npm test
+      - name: Prøv de rigtige scannere
+        env:
+          GITLEAKS_BIN: ${{ env.FORBUNDO_SCAN_BIN }}/gitleaks
+          OSV_BIN: ${{ env.FORBUNDO_SCAN_BIN }}/osv-scanner
+        run: |
+          bash actions/scan/test/secrets.sh
+          bash actions/scan/test/dependencies.sh

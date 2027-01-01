@@ -1,0 +1,20 @@
+{
+  "name": "forbundo-security-action",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GitHub Action launcher for the bundled Forbundo security CLI",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare-runtime": "node scripts/build.js --prepare-only",
+    "build": "node scripts/build.js",
+    "check": "node scripts/check.js",
+    "test": "node --test test/**/*.test.js",
+    "pretest": "node scripts/check.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

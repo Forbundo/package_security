@@ -1,0 +1,26 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: privacy-valid
+  name: Privacy Valid Personal Data
+  baseline_version: "0.3.0"
+personal_data_status: inventoried
+data_stores:
+  - id: primary-db
+    type: database
+    contains_personal_data: true
+personal_data:
+  - id: member-email
+    data_category: contact
+    classification: PERSONAL
+    purpose: Account contact and membership communication
+    legal_basis: legitimate_interest
+    storage:
+      - primary-db
+    subject_linkage:
+      type: identity_reference
+      field: identityUserId
+    retention:
+      type: account_lifetime
+    erasure:
+      strategy: delete

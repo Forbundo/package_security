@@ -1,0 +1,27 @@
+---
+description: API/server entry points — klassificér access, validér input, authz, sikre fejl
+globs:
+  - "**/api/**/*.{ts,tsx,js,jsx}"
+  - "**/app/**/route.{ts,js}"
+  - "**/pages/api/**/*.{ts,tsx,js,jsx}"
+  - "**/actions/**/*.{ts,tsx,js,jsx}"
+  - "**/*server-action*.{ts,tsx,js,jsx}"
+  - "**/rpc/**/*.{ts,tsx,js,jsx}"
+  - "**/webhook*/**/*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+# API entry points
+
+For hvert nyt eller ændret HTTP/RPC-lignende entry point. Controls: API-001, API-002, AUTH-001, AUTHZ-001, AUTHZ-003, INPUT-001, ERR-001, SECRET-002, SVC-001.
+
+1. **Klassificér access eksplicit** (API-001): `public` | `authenticated` | `privileged` | `trusted_machine`
+2. Validér eksternt input server-side (INPUT-001).
+3. Authorization hvor operationen er resource-sensitive.
+4. Ved `public` / misbrugsudsatte endpoints: overvej rate limiting / throttling / anti-automation (API-002) og dokumentér valget.
+5. Uventede fejl → generisk klient-sikker 5xx; aldrig raw `error.message`, stack, secrets eller unødvendig PII.
+6. Machine callers skal autentificeres — skjult URL er ikke auth (SVC-001).
+
+**Public skal være et bevidst valg.** Umarkeret access behandles som ikke-offentlig (AUTH-001).
+
+Client-supplied resource IDs er input, ikke authority (AUTHZ-003). Detaljeret authz-model: se reglen om authorization.

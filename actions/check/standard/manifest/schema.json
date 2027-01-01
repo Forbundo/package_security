@@ -1,0 +1,860 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forbundo:security-manifest:v1",
+  "title": "Forbundo Application Security Manifest",
+  "description": "Structural schema for security.manifest.yaml. VALID schema does not mean secure or compliant. Cross-reference and architecture semantics belong to the future security CLI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manifest_status", "application"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1",
+      "description": "Manifest format version."
+    },
+    "manifest_status": {
+      "type": "string",
+      "enum": ["draft", "complete"],
+      "description": "draft = partial adoption allowed. complete = required architecture sections are filled for baseline audit intake. complete does NOT mean security approved."
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "entry_points": {
+      "type": "array",
+      "description": "Technical entry points. Caller kind is expressed via access, not type.",
+      "items": {
+        "$ref": "#/$defs/entry_point"
+      }
+    },
+    "authentication": {
+      "$ref": "#/$defs/authentication"
+    },
+    "authorization": {
+      "$ref": "#/$defs/authorization"
+    },
+    "data_stores": {
+      "type": "array",
+      "description": "Technical stores and sinks. Not the legal processor inventory.",
+      "items": {
+        "$ref": "#/$defs/data_store"
+      }
+    },
+    "personal_data_status": {
+      "type": "string",
+      "enum": ["none", "inventoried", "incomplete"],
+      "description": "none = app claims no personal data. inventoried = inventory is intentional (may be empty only if truly none). incomplete = inventory not finished; only allowed with manifest_status=draft."
+    },
+    "personal_data": {
+      "type": "array",
+      "description": "Personal-data inventory. legal_basis is documented processing basis, not legal advice.",
+      "items": {
+        "$ref": "#/$defs/personal_data_entry"
+      }
+    },
+    "data_subject_capabilities": {
+      "$ref": "#/$defs/data_subject_capabilities"
+    },
+    "logging": {
+      "$ref": "#/$defs/logging"
+    },
+    "audit": {
+      "$ref": "#/$defs/audit"
+    },
+    "processors": {
+      "type": "array",
+      "description": "Organisational/legal third-party processors. Distinct from data_stores of type processor.",
+      "items": {
+        "$ref": "#/$defs/processor"
+      }
+    },
+    "controls": {
+      "$ref": "#/$defs/controls"
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exception"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "manifest_status": {
+            "const": "complete"
+          }
+        },
+        "required": ["manifest_status"]
+      },
+      "then": {
+        "required": [
+          "entry_points",
+          "authentication",
+          "authorization",
+          "data_stores",
+          "personal_data_status",
+          "personal_data",
+          "data_subject_capabilities",
+          "logging",
+          "audit",
+          "controls"
+        ],
+        "properties": {
+          "personal_data_status": {
+            "enum": ["none", "inventoried"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "personal_data_status": {
+            "const": "incomplete"
+          }
+        },
+        "required": ["personal_data_status"]
+      },
+      "then": {
+        "properties": {
+          "manifest_status": {
+            "const": "draft"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "personal_data_status": {
+            "const": "none"
+          }
+        },
+        "required": ["personal_data_status"]
+      },
+      "then": {
+        "required": ["personal_data"],
+        "properties": {
+          "personal_data": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "manifest_status": {
+            "const": "complete"
+          },
+          "authentication": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "none"
+              }
+            },
+            "required": ["mode"]
+          }
+        },
+        "required": ["manifest_status", "authentication"]
+      },
+      "then": {
+        "properties": {
+          "entry_points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "access": {
+                  "not": {
+                    "enum": ["authenticated", "privileged"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id_string": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "duration": {
+      "type": "string",
+      "description": "Supported subset: P + optional Y/M/W/D only. Examples: P30D, P90D, P6M, P1Y, P1Y6M. No time components (no PT12H).",
+      "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+W)?(\\d+D)?$"
+    },
+    "control_id": {
+      "type": "string",
+      "description": "Control ID pattern only. Existence in baseline is CLI semantic validation.",
+      "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["PUBLIC", "INTERNAL", "PERSONAL", "SENSITIVE_PERSONAL"]
+    },
+    "legal_basis": {
+      "type": "string",
+      "enum": [
+        "consent",
+        "contract",
+        "legal_obligation",
+        "vital_interests",
+        "public_task",
+        "legitimate_interest",
+        "not_applicable",
+        "requires_review"
+      ]
+    },
+    "capability_status": {
+      "type": "string",
+      "enum": ["supported", "partial", "not_supported", "not_applicable"]
+    },
+    "capability_value": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/capability_status"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "$ref": "#/$defs/capability_status"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "baseline_version"],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/id_string"
+        },
+        "name": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Organisation or team. Prefer organisational names over individual names."
+        },
+        "environments": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["development", "staging", "production", "other"]
+          }
+        },
+        "baseline_version": {
+          "type": "string",
+          "description": "Baseline version the app is assessed against. Does NOT mean the app automatically satisfies all controls.",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([.-][A-Za-z0-9.-]+)?$"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "entry_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "access"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id_string"
+        },
+        "type": {
+          "type": "string",
+          "description": "Technical channel. Not caller identity.",
+          "enum": ["http", "rpc", "job", "cli", "webhook", "event", "other"]
+        },
+        "access": {
+          "type": "string",
+          "enum": ["public", "authenticated", "privileged", "trusted_machine"]
+        },
+        "description": {
+          "type": "string"
+        },
+        "authentication_source": {
+          "type": "string",
+          "description": "Identity/source reference name — never a secret value."
+        },
+        "authorization_model": {
+          "type": "string"
+        },
+        "abuse_controls": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "rate_limiting",
+              "throttling",
+              "replay_protection",
+              "quotas",
+              "anti_automation",
+              "other"
+            ]
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["external_identity", "application_owned", "none"]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "mfa_for_privileged_users": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "external_identity"
+              }
+            },
+            "required": ["mode"]
+          },
+          "then": {
+            "required": ["provider"]
+          }
+        }
+      ]
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": "Overall model only. Do not list every role/permission. model=none with authenticated/privileged/resource-protected entry points is normally inconsistent — CLI semantic validation.",
+          "enum": ["app_owned", "centralized", "mixed", "none"]
+        },
+        "deny_by_default": {
+          "type": "boolean"
+        },
+        "resource_level_authorization": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "data_store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "contains_personal_data"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id_string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "database",
+            "object_storage",
+            "cache",
+            "search_index",
+            "logs",
+            "telemetry",
+            "processor",
+            "export",
+            "backup",
+            "other"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "contains_personal_data": {
+          "type": "boolean"
+        },
+        "contains_sensitive_personal_data": {
+          "type": "boolean"
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["development", "staging", "production", "shared", "other"]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "subject_linkage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "identity_reference",
+            "local_person_reference",
+            "external_reference",
+            "indirect",
+            "none"
+          ]
+        },
+        "field": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "none"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["explanation"]
+          }
+        }
+      ]
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "account_lifetime",
+            "relationship_lifetime",
+            "event_lifetime",
+            "legal_requirement",
+            "manual_review",
+            "indefinite_exception"
+          ]
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "fixed"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["duration"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "indefinite_exception"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["reason"]
+          }
+        }
+      ]
+    },
+    "erasure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy"],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": ["delete", "anonymize", "retain", "manual_review"]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "anonymisation_description": {
+          "type": "string"
+        },
+        "derived_copies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id_string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "strategy": {
+                "const": "retain"
+              }
+            },
+            "required": ["strategy"]
+          },
+          "then": {
+            "required": ["reason"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "strategy": {
+                "const": "anonymize"
+              }
+            },
+            "required": ["strategy"]
+          },
+          "then": {
+            "required": ["anonymisation_description"]
+          }
+        }
+      ]
+    },
+    "personal_data_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "data_category",
+        "classification",
+        "purpose",
+        "storage",
+        "subject_linkage",
+        "retention",
+        "erasure"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id_string"
+        },
+        "data_category": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "purpose": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "legal_basis": {
+          "$ref": "#/$defs/legal_basis"
+        },
+        "storage": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id_string"
+          }
+        },
+        "subject_linkage": {
+          "$ref": "#/$defs/subject_linkage"
+        },
+        "retention": {
+          "$ref": "#/$defs/retention"
+        },
+        "erasure": {
+          "$ref": "#/$defs/erasure"
+        },
+        "access_scope": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "public",
+              "authenticated_user",
+              "privileged_user",
+              "administrator",
+              "service",
+              "processor",
+              "other"
+            ]
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "data_subject_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "discover": {
+          "$ref": "#/$defs/capability_value"
+        },
+        "export": {
+          "$ref": "#/$defs/capability_value"
+        },
+        "rectify": {
+          "$ref": "#/$defs/capability_value"
+        },
+        "erase": {
+          "$ref": "#/$defs/capability_value"
+        },
+        "restrict": {
+          "$ref": "#/$defs/capability_value"
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personal_data_allowed": {
+          "type": "boolean"
+        },
+        "sensitive_personal_data_allowed": {
+          "type": "boolean"
+        },
+        "store": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "store": {
+          "type": "string"
+        },
+        "retention": {
+          "$ref": "#/$defs/duration"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "processor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "provider", "purpose"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id_string"
+        },
+        "provider": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "purpose": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "data_categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "locations": {
+          "type": "array",
+          "description": "Known countries/regions where the processor hosts or processes personal data. Inventory documentation only — not a legal transfer assessment.",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Internal metadata only. Not proof of DPA/legal compliance."
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "control_declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "implemented",
+            "inherited",
+            "not_applicable",
+            "exception",
+            "not_implemented"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "risk_acceptance_reference": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "inherited"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["source"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_applicable"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["reason"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "exception"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["reason", "risk_acceptance_reference"]
+          }
+        }
+      ]
+    },
+    "controls": {
+      "type": "object",
+      "description": "Optional/partial declarations allowed. Unknown control IDs are structurally valid; baseline existence is CLI semantic validation.",
+      "propertyNames": {
+        "$ref": "#/$defs/control_id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/control_declaration"
+      }
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "control", "reason"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "control": {
+          "$ref": "#/$defs/control_id"
+        },
+        "reason": {
+          "$ref": "#/$defs/non_empty_string"
+        },
+        "review_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "risk_acceptance_reference": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

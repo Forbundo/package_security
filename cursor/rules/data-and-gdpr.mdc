@@ -1,0 +1,38 @@
+---
+description: Ny persistent/persondata — klassificér, formål, retsgrundlag (gæt ikke), retention, manifest
+globs:
+  - "**/schema.prisma"
+  - "**/prisma/**/*"
+  - "**/migrations/**/*"
+  - "**/security.manifest.yaml"
+  - "**/models/**/*.{ts,tsx,js,jsx}"
+  - "**/entities/**/*.{ts,tsx,js,jsx}"
+  - "**/gdpr/**/*"
+  - "**/privacy/**/*"
+alwaysApply: false
+---
+
+# Data and GDPR
+
+Når ny eller ændret persistent data introduceres. Controls: DATA-001–DATA-007, PRIVACY-001.
+
+## Vurder før task afsluttes
+
+| Spørgsmål | Handling |
+|-----------|----------|
+| Er det persondata? | Hvis ja → resten af tabellen |
+| Klassifikation | `PUBLIC` / `INTERNAL` / `PERSONAL` / `SENSITIVE_PERSONAL` (DATA-001) |
+| Formål | Dokumenteret, nødvendigt formål (DATA-002) |
+| Retsgrundlag | Kun dokumenteret basis — **gæt ikke**; ellers `requires_review` |
+| Hvem må læse/skrive? | Align med authz |
+| Retention | Dokumenteret strategi (DATA-003) |
+| Deletion/anonymisation | Aktive lagre + afledte kopier (DATA-005, DATA-006) |
+| Subject linkage | Stabil kobling til data subject hvor relevant (DATA-007) |
+| Derived copies / processors | Caches, indexes, exports, third parties |
+| Manifest | Opdater `security.manifest.yaml` ved inventory-ændring (DATA-004, PRIVACY-001) |
+
+## Hard rules
+
+- Indsaml ikke data “fordi det måske bliver nyttigt” (DATA-002).
+- Ukendt retsgrundlag → `requires_review`, ikke gætteri.
+- Ny persondata uden manifest-update → **gør opmærksom på det** før task afsluttes.

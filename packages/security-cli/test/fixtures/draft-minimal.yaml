@@ -1,0 +1,6 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: fixture-valid-draft
+  name: Fixture Valid Draft
+  baseline_version: "0.3.0"

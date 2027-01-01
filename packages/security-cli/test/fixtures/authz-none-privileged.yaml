@@ -1,0 +1,15 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: authz-none-priv
+  name: Authz None Privileged
+  baseline_version: "0.3.0"
+authentication:
+  mode: external_identity
+  provider: forbundo-identity
+authorization:
+  model: none
+entry_points:
+  - id: admin
+    type: http
+    access: privileged

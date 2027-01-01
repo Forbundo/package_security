@@ -1,0 +1,34 @@
+---
+description: Auth/session — brug centrale identity-helpers; stol ikke på client claims som identitet
+globs:
+  - "**/auth/**/*.{ts,tsx,js,jsx}"
+  - "**/session/**/*.{ts,tsx,js,jsx}"
+  - "**/identity/**/*.{ts,tsx,js,jsx}"
+  - "**/*auth*.{ts,tsx,js,jsx}"
+  - "**/*session*.{ts,tsx,js,jsx}"
+  - "**/middleware.{ts,js}"
+alwaysApply: false
+---
+
+<!-- Managed by @forbundo/security-cli. Do not edit directly; update the @forbundo/security-cli package and run `forbundo-security cursor sync`. -->
+
+# Authentication
+
+Gælder auth, session, login, identity og middleware. Controls: AUTH-001, AUTH-002, SESS-001, CSRF-001, SECRET-002, LOG-001, ERR-001, SVC-001.
+
+## Gør
+
+- Brug eksisterende centrale identity/auth-helpers og session-model.
+- Afled caller identity fra verificeret server-side session/token — ikke fra client claims alene.
+- Følg eksisterende secure session-model (HttpOnly, Secure, SameSite; rotation ved auth/privilege change hvor platformen gør det).
+- Generiske auth-fejl til klient; sikre diagnostik server-side.
+- Autentificér machine/job/webhook-callers — skjult URL er ikke auth (SVC-001).
+
+## Undlad
+
+- Nye lokale password/login-flows uden eksplicit arkitekturændring.
+- Tokens, tickets, session-IDs, cookies eller Authorization-headers i logs.
+- Interne auth-fejldetaljer til klienten.
+- Ændring af MFA/session-semantics for platform-ejet auth uden at verificere ownership (AUTH-002).
+
+Privilegerede auth-ændringer kræver ekstra human review — flag det før task afsluttes.

@@ -1,0 +1,13 @@
+name: Forbundo Security
+description: Run Forbundo security CI checks against checked-out Git commits.
+author: Forbundo
+
+inputs:
+  base-sha:
+    description: Optional base commit SHA for comparison mode
+    required: false
+    default: ""
+
+runs:
+  using: node24
+  main: dist/index.js

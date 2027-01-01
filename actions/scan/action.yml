@@ -1,0 +1,129 @@
+# Gitleaks + OSV as steps in the caller's job. GitHub bills every job rounded up
+# to a whole minute, so steps in an existing job cost next to nothing.
+#
+# Policy: a committed secret always fails. Known vulnerabilities in packages
+# only warn unless known-vulnerabilities is set to fail.
+#
+# Trust notes:
+# - Helpers (materialize-pr-commits.sh, compare.py) are read from this action's
+#   own checkout at the pinned ref via GITHUB_ACTION_PATH, never from the
+#   consumer tree.
+# - Scanners are installed into RUNNER_TEMP and called by absolute path.
+# - Run this action before any step that executes consumer or dependency code
+#   (npm ci, lint, test, build), so nothing untrusted runs before the scans.
+# - The caller must check out with fetch-depth: 0. The action restores the
+#   original checkout (e.g. the PR merge commit) when it finishes.
+#
+# Pinning:
+# - Gitleaks CLI: v8.30.1
+# - OSV-Scanner CLI: v2.5.0
+
+name: Forbundo Security Scan
+description: Look for committed secrets and for packages with known vulnerabilities.
+
+inputs:
+  known-vulnerabilities:
+    description: What a known vulnerability in a package does, warn or fail
+    required: false
+    default: warn
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare security scans
+      shell: bash
+      run: |
+        set -euo pipefail
+        git rev-parse --is-inside-work-tree >/dev/null
+        if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+          echo "ERROR: Forbundo Security Scan needs actions/checkout with fetch-depth: 0" >&2
+          exit 1
+        fi
+        echo "FORBUNDO_SCAN_ORIGINAL_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+        echo "FORBUNDO_SCAN_BIN=${RUNNER_TEMP}/forbundo-security-scan/bin" >> "$GITHUB_ENV"
+        echo "FORBUNDO_SCAN_TMP=${RUNNER_TEMP}/forbundo-security-scan/tmp" >> "$GITHUB_ENV"
+        mkdir -p "${RUNNER_TEMP}/forbundo-security-scan/bin" "${RUNNER_TEMP}/forbundo-security-scan/tmp"
+
+    - name: Materialize PR base and head commits
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      run: |
+        set -euo pipefail
+        bash "${GITHUB_ACTION_PATH}/materialize-pr-commits.sh" \
+          "${PR_NUMBER}" "${PR_BASE}" "${PR_HEAD}"
+
+    - name: Install Gitleaks and OSV-Scanner (pinned + SHA-256)
+      shell: bash
+      env:
+        GITLEAKS_VERSION: "8.30.1"
+        # From https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt
+        GITLEAKS_LINUX_X64_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        OSV_SCANNER_VERSION: "2.5.0"
+        # From https://github.com/google/osv-scanner/releases/download/v2.5.0/osv-scanner_SHA256SUMS
+        OSV_SCANNER_LINUX_AMD64_SHA256: "edcfc41d257db36148f065055655fe3fcfc434b0b423ea67468a84c207524e0c"
+      run: |
+        set -euo pipefail
+        asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+        curl -fsSL -o "${FORBUNDO_SCAN_TMP}/${asset}" \
+          "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}"
+        echo "${GITLEAKS_LINUX_X64_SHA256}  ${FORBUNDO_SCAN_TMP}/${asset}" | sha256sum -c -
+        tar -xzf "${FORBUNDO_SCAN_TMP}/${asset}" -C "${FORBUNDO_SCAN_BIN}" gitleaks
+        chmod 0755 "${FORBUNDO_SCAN_BIN}/gitleaks"
+        "${FORBUNDO_SCAN_BIN}/gitleaks" version
+
+        asset="osv-scanner_linux_amd64"
+        curl -fsSL -o "${FORBUNDO_SCAN_TMP}/${asset}" \
+          "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/${asset}"
+        echo "${OSV_SCANNER_LINUX_AMD64_SHA256}  ${FORBUNDO_SCAN_TMP}/${asset}" | sha256sum -c -
+        install -m 0755 "${FORBUNDO_SCAN_TMP}/${asset}" "${FORBUNDO_SCAN_BIN}/osv-scanner"
+        "${FORBUNDO_SCAN_BIN}/osv-scanner" --version
+
+    - name: Gitleaks
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        BEFORE: ${{ github.event.before }}
+        SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        # --redact is required: without it, verbose output prints secret values.
+        args=(git . --no-banner --redact --verbose --exit-code 1)
+
+        if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+          echo "Scope: PR commits ${PR_BASE}..${PR_HEAD}"
+          args+=(--log-opts="${PR_BASE}..${PR_HEAD}")
+        elif [[ "${EVENT_NAME}" == "push" && -n "${BEFORE}" && "${BEFORE}" != "0000000000000000000000000000000000000000" ]]; then
+          echo "Scope: push commits ${BEFORE}..${SHA}"
+          args+=(--log-opts="${BEFORE}..${SHA}")
+        else
+          echo "Scope: full git history (${EVENT_NAME})"
+        fi
+
+        "${FORBUNDO_SCAN_BIN}/gitleaks" "${args[@]}"
+
+    - name: Known vulnerabilities (OSV)
+      shell: bash
+      env:
+        POLICY: ${{ inputs.known-vulnerabilities }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        OSV_BIN: ${{ env.FORBUNDO_SCAN_BIN }}/osv-scanner
+        OUT_DIR: ${{ env.FORBUNDO_SCAN_TMP }}
+      run: bash "${GITHUB_ACTION_PATH}/vulnerabilities.sh"
+
+    - name: Restore original checkout
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -n "${FORBUNDO_SCAN_ORIGINAL_HEAD:-}" ]]; then
+          git checkout --quiet --force "${FORBUNDO_SCAN_ORIGINAL_HEAD}"
+        fi

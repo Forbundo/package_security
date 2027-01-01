@@ -1,0 +1,33 @@
+---
+description: Negative security tests ved auth/authz/API — verificér server-adfærd, ikke kun UI
+globs:
+  - "**/*.{test,spec}.{ts,tsx,js,jsx}"
+  - "**/__tests__/**/*.{ts,tsx,js,jsx}"
+  - "**/tests/**/*.{ts,tsx,js,jsx}"
+  - "**/test/**/*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+<!-- Managed by @forbundo/security-cli. Do not edit directly; update the @forbundo/security-cli package and run `forbundo-security cursor sync`. -->
+
+# Security testing
+
+Ved ændring af auth, authorization eller anden security-relevant kode: tilføj/opdater **negative** tests. Control: TEST-001 (også AUTHZ-003, AUTHZ-004, ERR-001, INPUT-001).
+
+## Minimum (hvor relevant)
+
+| Scenario | Forventning |
+|----------|-------------|
+| Anonymous caller | rejected |
+| Authenticated uden permission | rejected |
+| Forkert tenant/resource | rejected |
+| Forventet authorized caller | accepted |
+| Uventet internal error | ingen raw internal error til klient |
+| Ugyldigt input | tilsigtet sikker 4xx |
+| Privilege via client IDs | kan ikke bypasses med forfalsket `userId`/`clubId`/… |
+
+## Regler
+
+- Assertér **server** status/body/side effects — ikke kun UI-state.
+- Hold tests fokuseret på den ændrede gate.
+- Manglende negative coverage for ny privileged path → flag før task afsluttes.

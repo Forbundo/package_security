@@ -1,0 +1,23 @@
+---
+description: Baseline security-checkliste for al server-side kode
+alwaysApply: true
+---
+
+# Security general
+
+Ved oprettelse eller ændring af server-side kode — gennemgå listen. Controls: AUTH-001, AUTHZ-001, INPUT-001, SECURE-002, ERR-001, LOG-001, SECRET-002, AUDIT-001, PRIVACY-001, TEST-001.
+
+1. Identificér trust boundary (untrusted input vs trusted server state).
+2. Identificér caller: public / authenticated user / privileged user / service / job.
+3. Validér eksternt input server-side før business logic.
+4. Håndhæv authn/authz server-side.
+5. Fail closed ved security-sensitive failures.
+6. Returnér ikke raw internal errors, stacks eller secrets til klienten.
+7. Log ikke secrets, tokens, cookies eller unødvendig PII.
+8. Overvej audit-event for privilegerede / security-kritiske ændringer.
+9. Ved ny persondata: overvej klassifikation/GDPR og `security.manifest.yaml`.
+10. Tilføj negative security tests hvor relevant.
+
+**Hard rule:** UI visibility or client-side checks must never be treated as authorization (AUTHZ-001).
+
+Følg ikke checklisten som “bevis” for security. `controls.yaml` er normativ; tests/CLI/CI verificerer.

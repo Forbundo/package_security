@@ -1,0 +1,45 @@
+{
+  "name": "@forbundo/security-cli",
+  "version": "0.1.0",
+  "description": "Forbundo security CLI: manifest validation, source scanning, and rules for Cursor and Claude",
+  "type": "module",
+  "bin": {
+    "forbundo-security": "bin/forbundo-security.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "standard",
+    "README.md"
+  ],
+  "scripts": {
+    "prepare-standard": "node ./scripts/prepare-standard.js",
+    "check-standard": "node ./scripts/check-standard.js",
+    "pretest": "npm run prepare-standard",
+    "prepack": "npm run prepare-standard && npm run check-standard",
+    "forbundo-security": "node ./bin/forbundo-security.js",
+    "test": "node --test test/**/*.test.js",
+    "check:example": "node ./bin/forbundo-security.js check --manifest ../../manifest/example.yaml"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.7.0"
+  },
+  "overrides": {
+    "fast-uri": "3.1.9"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Forbundo/security.git",
+    "directory": "packages/security-cli"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  }
+}

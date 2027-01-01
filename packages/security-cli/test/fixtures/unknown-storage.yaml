@@ -1,0 +1,25 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: unknown-storage
+  name: Unknown Storage
+  baseline_version: "0.3.0"
+personal_data_status: inventoried
+data_stores:
+  - id: primary-db
+    type: database
+    contains_personal_data: true
+personal_data:
+  - id: email
+    data_category: email
+    classification: PERSONAL
+    purpose: contact
+    storage:
+      - missing-store
+    subject_linkage:
+      type: identity_reference
+      field: identityUserId
+    retention:
+      type: account_lifetime
+    erasure:
+      strategy: delete

@@ -1,0 +1,772 @@
+# Forbundo — Security Controls
+# Normativ source of truth for Forbundos sikkerhedspakker.
+# Markdown under baseline/ og gdpr/ er vejledende og må ikke udvide kravene.
+
+schema_version: "1"
+standard_version: "0.3.0"
+
+# severity: critical | high | medium | low
+# automation: automated | partially_automated | manual
+
+controls:
+  - id: AUTH-001
+    title: Verified identity for non-public entry points
+    category: authentication
+    severity: critical
+    requirement: >
+      Alle ikke-offentlige server-side entry points skal kræve en
+      verificeret caller identity. Entry points kan være bruger-,
+      service- eller job-baserede. Offentlig adgang skal være eksplicit
+      designet som public.
+    rationale: >
+      Ubeskyttede eller "skjulte" entry points eksponerer data og
+      handlinger. En fælles regel for alle caller-typer undgår huller
+      mellem UI, API, jobs og services.
+    verification: >
+      Gennemgå server-side entry points og verificér at ikke-offentlige
+      afviser uverificerede callers, samt at public access er eksplicit
+      markeret/designet.
+    automation: partially_automated
+    references:
+      - baseline/authentication.md
+      - baseline/api-security.md
+      - baseline/application-security.md
+
+  - id: AUTH-002
+    title: MFA for privileged human accounts
+    category: authentication
+    severity: high
+    requirement: >
+      Privilegerede menneskelige konti skal bruge MFA, hvor den anvendte
+      identity-platform understøtter det. Privilegeret adgang omfatter
+      eksempelvis system administration, security administration, adgang
+      til brede mængder persondata, og mulighed for at administrere andre
+      brugeres adgang. Hvis applikationen ikke selv ejer
+      authentication/MFA, kan verification ske via dokumenteret platform
+      dependency.
+    rationale: >
+      Privilegerede konti er højværdige angrebsmål; MFA reducerer risikoen
+      ved kompromitterede credentials.
+    verification: >
+      Verificér at privilegerede menneskelige roller kræver MFA i den
+      anvendte identity-platform, eller at platform dependency og
+      MFA-krav er dokumenteret, når applikationen ikke selv ejer auth.
+    automation: partially_automated
+    references:
+      - baseline/authentication.md
+
+  - id: AUTHZ-001
+    title: Server-side authorization
+    category: authorization
+    severity: critical
+    requirement: >
+      Authorization skal altid håndhæves server-side.
+    rationale: >
+      Klient-side checks kan omgås. Client-side UI-kontrol (skjulte
+      knapper, disabled state, client guards) må aldrig være den eneste
+      authorization-kontrol.
+    verification: >
+      Bekræft at authorization-checks udføres i server/backend-lag for
+      beskyttede ressourcer og handlinger, uafhængigt af UI-tilstand.
+    automation: partially_automated
+    references:
+      - baseline/authorization.md
+      - baseline/api-security.md
+      - baseline/application-security.md
+
+  - id: AUTHZ-002
+    title: Deny-by-default authorization
+    category: authorization
+    severity: critical
+    requirement: >
+      Authorization skal være deny-by-default.
+    rationale: >
+      Explicit allow reducerer risikoen for utilsigtet adgang ved manglende
+      eller fejlkonfigurerede regler.
+    verification: >
+      Verificér at adgang afvises, medmindre en eksplicit tilladelse
+      matcher den anmodede ressource og handling.
+    automation: partially_automated
+    references:
+      - baseline/authorization.md
+
+  - id: AUTHZ-003
+    title: No trust in client-supplied authorization values
+    category: authorization
+    severity: critical
+    requirement: >
+      Ingen authorization-beslutning må baseres alene på klientleverede
+      authorization-relevante værdier som userId, organizationId, clubId,
+      teamId, memberId, role eller resourceId. Sådanne værdier må bruges
+      som input til opslag, men authorization skal afgøres ud fra trusted
+      server-side identity/context og server-side policy/data.
+    rationale: >
+      Klientkontrollerede felter kan forfalskes; autorisation skal baseres
+      på server-valideret identitet og server-side policy.
+    verification: >
+      Test at manipulation af klientleverede authorization-relevante
+      parametre ikke giver adgang til ressourcer uden for callerens
+      rettigheder.
+    automation: automated
+    references:
+      - baseline/authorization.md
+      - baseline/api-security.md
+      - baseline/application-security.md
+
+  - id: AUTHZ-004
+    title: Object and resource-level authorization
+    category: authorization
+    severity: critical
+    requirement: >
+      Når adgang afhænger af ejerskab, medlemskab, organisation, tenant
+      eller anden resource relation, skal relationen verificeres
+      server-side for den konkrete resource. Authentication alene må
+      aldrig give implicit adgang til en resource.
+    rationale: >
+      Manglende object/resource-level checks fører til IDOR og
+      cross-tenant datalæk mellem autentificerede brugere.
+    verification: >
+      Test at en autentificeret caller uden relation til en konkret
+      resource afvises, også når resource-identifikatoren er gættet eller
+      manipuleret.
+    automation: partially_automated
+    references:
+      - baseline/authorization.md
+      - baseline/api-security.md
+      - baseline/application-security.md
+
+  - id: INPUT-001
+    title: Server-side input validation
+    category: input-validation
+    severity: high
+    requirement: >
+      Eksternt input skal valideres server-side før business logic.
+      Validation skal som relevant kontrollere type, format, længde,
+      enum/allowlist, obligatoriske værdier og strukturel form.
+    rationale: >
+      Uvalideret input kan føre til injection, broken access control og
+      datakorruption.
+    verification: >
+      Verificér at request-parametre, body, headers og andre eksterne
+      inputs valideres server-side for type/format/længde/allowlist m.m.
+      før forretningslogik.
+    automation: partially_automated
+    references:
+      - baseline/application-security.md
+      - baseline/api-security.md
+
+  - id: SECRET-001
+    title: No secrets in repository
+    category: secrets
+    severity: critical
+    requirement: >
+      Secrets, tokens og credentials må aldrig gemmes i repositoryet.
+    rationale: >
+      Secrets i versionskontrol spredes ukontrolleret og er svære at
+      inddrage sikkert.
+    verification: >
+      Scan repository for secrets, credentials og tokens; verificér brug
+      af secret management uden for repo.
+    automation: automated
+    references:
+      - baseline/secrets.md
+
+  - id: SECRET-002
+    title: No secret exposure in logs, telemetry or responses
+    category: secrets
+    severity: critical
+    requirement: >
+      Secrets og credentials må ikke utilsigtet eksponeres i logs,
+      telemetry, error tracking eller responses.
+    rationale: >
+      Secrets i logs, telemetry eller klientvendte responses har typisk
+      bredere adgang og længere retention end secrets bør have.
+    verification: >
+      Gennemgå logs, telemetry/error tracking og klientvendte responses
+      for secrets og credentials; verificér redaction/maskering.
+    automation: partially_automated
+    references:
+      - baseline/secrets.md
+      - baseline/logging-and-audit.md
+      - baseline/application-security.md
+
+  - id: LOG-001
+    title: No sensitive auth material or unnecessary personal data in logs
+    category: logging
+    severity: critical
+    requirement: >
+      Følsomt authentication-materiale (passwords, sessions, authentication
+      tokens) og unødvendige persondata må ikke logges.
+    rationale: >
+      Logging af autentifikationsmateriale muliggør session hijacking og
+      credential theft. Unødvendig logging af persondata øger GDPR-risiko
+      og skadeomfang.
+    verification: >
+      Inspicér log-output under normale og fejlscenarier for passwords,
+      session-identifikatorer, authentication tokens og unødvendige
+      persondata.
+    automation: partially_automated
+    references:
+      - baseline/logging-and-audit.md
+      - baseline/data-protection.md
+
+  - id: AUDIT-001
+    title: Audit logging of privileged and security-critical actions
+    category: audit
+    severity: high
+    requirement: >
+      Privilegerede og sikkerhedskritiske handlinger skal audit-logges.
+      Relevante audit events skal som minimum indeholde actor/caller,
+      action, target/resource når relevant, timestamp og outcome. Audit
+      metadata må ikke selv ukontrolleret indeholde følsomme data.
+    rationale: >
+      Audit-logs er nødvendige for sporbarhed, incident response og
+      compliance-evidens uden at skabe nye datarisici.
+    verification: >
+      Verificér at privilegerede og sikkerhedskritiske handlinger
+      efterlader auditposter med actor/caller, action, target når
+      relevant, timestamp og outcome, uden ukontrolleret følsomt indhold.
+    automation: partially_automated
+    references:
+      - baseline/logging-and-audit.md
+
+  - id: DATA-001
+    title: Personal data classification
+    category: data-protection
+    severity: high
+    requirement: >
+      Persondata skal registreres i et fælles klassifikationsformat med
+      mindst niveauerne PUBLIC, INTERNAL, PERSONAL og SENSITIVE_PERSONAL.
+      Klassifikation er en sikkerheds-/privacy-klassifikation og afgør
+      ikke i sig selv juridisk behandlingsgrundlag.
+    rationale: >
+      Fælles klassifikation styrer adgang, retention, logging og
+      beskyttelsesniveau konsistent på tværs af applikationer.
+    verification: >
+      Verificér at persondatafelter/-kategorier er registreret med en af
+      de fælles klassifikationsniveauer.
+    automation: manual
+    references:
+      - baseline/data-protection.md
+      - gdpr/data-classification.md
+
+  - id: DATA-002
+    title: Data minimisation
+    category: data-protection
+    severity: high
+    requirement: >
+      Kun persondata der er nødvendige for et dokumenteret formål må
+      indsamles.
+    rationale: >
+      Unødvendig indsamling øger GDPR-risiko og skadeomfang ved brud.
+    verification: >
+      Sammenhold indsamlede felter med dokumenterede formål; fjern eller
+      undgå unødvendige persondata.
+    automation: manual
+    references:
+      - baseline/data-protection.md
+      - gdpr/principles.md
+      - gdpr/privacy-by-design.md
+
+  - id: DATA-003
+    title: Retention and deletion strategy
+    category: data-protection
+    severity: high
+    requirement: >
+      Persondata skal have en dokumenteret retention/deletion-strategi.
+    rationale: >
+      Uden retention-regler opbevares persondata længere end nødvendigt.
+    verification: >
+      Verificér dokumenteret retention/deletion pr. persondata-kategori
+      og at den kan efterleves i systemet.
+    automation: manual
+    references:
+      - baseline/data-protection.md
+      - gdpr/retention-and-deletion.md
+
+  - id: DATA-004
+    title: Personal data inventory per application
+    category: data-protection
+    severity: high
+    requirement: >
+      Hver applikation med persondata skal have et persondata-inventar.
+      Inventory skal som minimum kunne beskrive datafelt/datakategori,
+      klassifikation, formål, retsgrundlag hvor relevant, storage/location,
+      subject linkage, retention og deletion/anonymisation behavior.
+    rationale: >
+      Uden inventar kan data subject rights, retention og sletning ikke
+      operationaliseres på tværs af lagre og applikationer.
+    verification: >
+      Verificér at applikationen har et inventar der dækker minimumsfelterne
+      for persondata under dens ansvar.
+    automation: manual
+    references:
+      - baseline/data-protection.md
+      - gdpr/data-subject-rights.md
+      - gdpr/data-classification.md
+      - gdpr/privacy-by-design.md
+
+  - id: DATA-005
+    title: Deletion from active primary stores
+    category: data-protection
+    severity: high
+    requirement: >
+      Persondata skal kunne slettes fra aktive/primære datalagre, når
+      gældende retention og juridiske krav tillader det.
+    rationale: >
+      Uden designet slettekapacitet i aktive lagre kan retention og
+      sletteanmodninger ikke efterleves. Kravet er designmæssigt og lover
+      ikke at enhver record altid kan hard-deletes.
+    verification: >
+      Verificér at sletning fra aktive/primære datalagre er designet og
+      kan udføres for relevante persondata, inden for dokumenterede
+      retention- og juridiske begrænsninger.
+    automation: partially_automated
+    references:
+      - baseline/data-protection.md
+      - gdpr/retention-and-deletion.md
+      - gdpr/data-subject-rights.md
+
+  - id: DATA-006
+    title: Derived data and anonymisation
+    category: data-protection
+    severity: high
+    requirement: >
+      Systemer skal kende relevante afledte kopier af persondata, fx
+      caches, search indexes, exports eller denormaliserede kopier. Når
+      data ikke kan eller bør slettes uden at ødelægge nødvendige
+      historiske data, skal systemet have en dokumenteret strategi for
+      irreversibel anonymisering eller anden lovlig håndtering. Backups
+      er en særskilt lifecycle-problematik og kræver ikke øjeblikkelig
+      fysisk fjernelse fra immutable backups.
+    rationale: >
+      Sletning i primære lagre er utilstrækkelig, hvis afledte kopier
+      fortsat eksponerer persondata, eller hvis historiske behov kræver
+      anonymisering frem for hard delete.
+    verification: >
+      Verificér inventar/oversigt over relevante afledte kopier og
+      dokumenteret anonymiserings- eller anden lovlig håndteringsstrategi,
+      inkl. bevidst backup-lifecycle.
+    automation: partially_automated
+    references:
+      - baseline/data-protection.md
+      - gdpr/retention-and-deletion.md
+      - gdpr/data-subject-rights.md
+
+  - id: DATA-007
+    title: Stable data-subject linkage
+    category: data-protection
+    severity: high
+    requirement: >
+      Applikationer der gemmer persondata om kendte brugere/personer skal
+      have en dokumenteret, stabil strategi for at forbinde data med den
+      relevante data subject. I en distribueret arkitektur skal lokale
+      identifiers kunne relateres til en fælles identity/subject
+      reference, hvor dette er relevant. Dette betyder ikke at alle
+      tabeller skal bruge samme ID direkte.
+    rationale: >
+      Stabil subject linkage er forudsætning for indsigt, rettelse,
+      sletning og håndtering af requests på tværs af applikationer.
+    verification: >
+      Verificér dokumenteret subject-linkage-strategi og at persondata
+      kan relateres til den relevante data subject, inkl. relation til
+      fælles identity/subject reference hvor relevant.
+    automation: partially_automated
+    references:
+      - baseline/data-protection.md
+      - gdpr/data-subject-rights.md
+      - gdpr/privacy-by-design.md
+
+  - id: API-001
+    title: Explicit access model for server entry points
+    category: api-security
+    severity: high
+    requirement: >
+      Hvert HTTP/RPC-lignende server entry point skal have en eksplicit
+      access model: public, authenticated user, privileged user eller
+      trusted machine/service. Authorization skal stadig håndhæves
+      separat hvor relevant.
+    rationale: >
+      Uden eksplicit access model opstår inkonsistent beskyttelse og
+      utilsigtet offentlig eller overprivilegeret adgang.
+    verification: >
+      Verificér at hvert HTTP/RPC-lignende entry point har dokumenteret
+      eller implementeret access model blandt de tilladte kategorier.
+    automation: partially_automated
+    references:
+      - baseline/api-security.md
+      - baseline/authentication.md
+      - baseline/authorization.md
+
+  - id: API-002
+    title: Abuse controls for abuse-prone endpoints
+    category: api-security
+    severity: medium
+    requirement: >
+      Misbrugsudsatte endpoints skal have en dokumenteret abuse-strategi,
+      fx rate limiting, throttling, replay protection, quotas eller
+      anti-automation, kun hvor trusselsmodellen gør det relevant.
+    rationale: >
+      Offentlige og misbrugsudsatte flader er udsatte for scraping,
+      automation-angreb og denial-of-service.
+    verification: >
+      Identificér misbrugsudsatte endpoints og verificér dokumenteret
+      abuse-strategi samt relevante kontroller.
+    automation: partially_automated
+    references:
+      - baseline/api-security.md
+      - baseline/operations.md
+
+  - id: DB-001
+    title: Least-privilege database access
+    category: database-security
+    severity: high
+    requirement: >
+      Applikationer skal bruge least-privilege database access.
+    rationale: >
+      Overprivilegerede DB-konti forøger skadeomfang ved kompromis.
+    verification: >
+      Gennemgå database-roller/credentials og verificér minimal nødvendige
+      privileges.
+    automation: manual
+    references:
+      - baseline/database-security.md
+      - baseline/operations.md
+
+  - id: DEP-001
+    title: Dependency vulnerability management
+    category: dependencies
+    severity: high
+    requirement: >
+      Dependencies skal løbende kunne identificeres og scannes for kendte
+      vulnerabilities, og kritiske/høje fund skal vurderes og håndteres.
+    rationale: >
+      Kendte sårbarheder i tredjepartsbiblioteker er en hyppig
+      angrebsvektor; scanning uden håndtering giver falsk tryghed.
+    verification: >
+      Verificér at dependency-inventar kan scannes, og at kritiske/høje
+      fund vurderes og håndteres (accept, mitigering eller opgradering).
+    automation: automated
+    references:
+      - baseline/dependencies.md
+
+  - id: SECURE-002
+    title: Fail closed on security-sensitive failures
+    category: secure-design
+    severity: high
+    requirement: >
+      Security-sensitive failures skal fail closed fremfor fail open.
+    rationale: >
+      Fail-open giver utilsigtet adgang ved fejl i auth, policy eller
+      afhængigheder.
+    verification: >
+      Test fejlscenarier i authn/authz og verificér at adgang afvises
+      ved usikker eller ukendt tilstand.
+    automation: partially_automated
+    references:
+      - baseline/application-security.md
+      - baseline/authorization.md
+      - baseline/operations.md
+
+  - id: TEST-001
+    title: Automated tests for critical authorization rules
+    category: testing
+    severity: high
+    requirement: >
+      Kritiske authorization-regler skal dækkes af automatiske tests.
+    rationale: >
+      Regressioner i authorization er højrisiko og opdages bedst tidligt
+      i CI.
+    verification: >
+      Verificér automatiske tests for kritiske allow/deny-scenarier,
+      inkl. negative tests hvor en bruger uden adgang eksplicit afvises.
+    automation: automated
+    references:
+      - baseline/authorization.md
+      - baseline/application-security.md
+
+  - id: PRIVACY-001
+    title: Privacy documentation for new personal-data features
+    category: privacy
+    severity: high
+    requirement: >
+      Nye features der introducerer persondata skal dokumentere purpose,
+      legal basis/retsgrundlag hvor relevant, classification, access,
+      retention og deletion/anonymisation.
+    rationale: >
+      Tidlig dokumentation sikrer privacy by design og understøtter
+      GDPR-efterlevelse på tværs af applikationer.
+    verification: >
+      For features med nye persondata: verificér dokumentation af purpose,
+      legal basis hvor relevant, classification, access, retention og
+      deletion/anonymisation.
+    automation: manual
+    references:
+      - gdpr/privacy-by-design.md
+      - gdpr/principles.md
+      - gdpr/data-classification.md
+      - gdpr/retention-and-deletion.md
+      - baseline/data-protection.md
+
+  - id: PRIVACY-002
+    title: Personal data purpose required
+    category: privacy
+    severity: high
+    requirement: >
+      Hver personal_data-entry i security.manifest.yaml skal have et
+      udfyldt purpose, når inventaret indeholder entries.
+    rationale: >
+      Uden dokumenteret formål kan dataminimering og lovlig behandling
+      ikke vurderes (DATA-002 / PRIVACY-001).
+    verification: >
+      CLI semantic validation (PRIVACY-002) afviser personal_data-entries
+      uden non-empty purpose. Feltet er også schema-required; den
+      semantiske check er defense-in-depth.
+    automation: automated
+    references:
+      - gdpr/principles.md
+      - gdpr/privacy-by-design.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-003
+    title: Personal data retention required
+    category: privacy
+    severity: high
+    requirement: >
+      Hver personal_data-entry skal have en retention-definition, når
+      inventaret indeholder entries.
+    rationale: >
+      Uden retention opbevares persondata længere end nødvendigt (DATA-003).
+    verification: >
+      CLI semantic validation (PRIVACY-003) afviser personal_data-entries
+      uden retention.type. Feltet er også schema-required; den semantiske
+      check er defense-in-depth.
+    automation: automated
+    references:
+      - gdpr/retention-and-deletion.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-004
+    title: Personal data erasure required
+    category: privacy
+    severity: high
+    requirement: >
+      Hver personal_data-entry skal beskrive erasure/deletion-strategi,
+      når inventaret indeholder entries.
+    rationale: >
+      Uden erasure-strategi kan sletteanmodninger og retention ikke
+      operationaliseres (DATA-005 / DATA-006).
+    verification: >
+      CLI semantic validation (PRIVACY-004) afviser personal_data-entries
+      uden erasure.strategy. Feltet er også schema-required; den
+      semantiske check er defense-in-depth.
+    automation: automated
+    references:
+      - gdpr/retention-and-deletion.md
+      - gdpr/data-subject-rights.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-005
+    title: Personal data subject linkage required
+    category: privacy
+    severity: high
+    requirement: >
+      Hver personal_data-entry skal have subject_linkage, så data kan
+      knyttes til et datasubjekt, når inventaret indeholder entries.
+    rationale: >
+      Stabil subject linkage er forudsætning for data subject rights
+      (DATA-007).
+    verification: >
+      CLI semantic validation (PRIVACY-005) afviser personal_data-entries
+      uden subject_linkage.type. Feltet er også schema-required; den
+      semantiske check er defense-in-depth.
+    automation: automated
+    references:
+      - gdpr/data-subject-rights.md
+      - gdpr/privacy-by-design.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-006
+    title: Processor purpose required
+    category: privacy
+    severity: medium
+    requirement: >
+      Hver processors-entry i security.manifest.yaml skal have et udfyldt
+      purpose, når processor-listen indeholder entries.
+    rationale: >
+      Processor-inventar uden formål gør tredjepartsbehandling uklar og
+      svær at review'e.
+    verification: >
+      CLI semantic validation (PRIVACY-006) advarer om processors-entries
+      uden non-empty purpose. Feltet er også schema-required; den
+      semantiske check er defense-in-depth (warning for adoption).
+    automation: automated
+    references:
+      - gdpr/principles.md
+      - gdpr/privacy-by-design.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-007
+    title: Personal data legal basis documented
+    category: privacy
+    severity: medium
+    requirement: >
+      Hver personal_data-entry bør have et dokumenteret legal_basis
+      (behandlingsgrundlag), når inventaret indeholder entries. Feltet
+      forbliver optional i schemaet i denne baseline; CLI advarer ved
+      manglende værdi.
+    rationale: >
+      Formål uden behandlingsgrundlag gør lovligheds- og privacy-review
+      ufuldstændig. Warning (ikke error) bevarer backward compatibility
+      mens consumers adopterer feltet.
+    verification: >
+      CLI semantic validation (PRIVACY-007) advarer om personal_data-entries
+      uden non-empty legal_basis. Forventes senere at kunne skærpes til
+      error ved en bevidst baseline/schema-migration.
+    automation: automated
+    references:
+      - gdpr/principles.md
+      - gdpr/privacy-by-design.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: PRIVACY-008
+    title: Processor locations documented
+    category: privacy
+    severity: medium
+    requirement: >
+      Hver processors-entry bør dokumentere mindst én location (land/region),
+      hvor processoren hoster eller behandler persondata, når listen
+      indeholder entries. Feltet forbliver optional i schemaet; CLI advarer
+      ved manglende værdi.
+    rationale: >
+      Uden location er privacy/compliance-inventar ufuldstændigt for
+      tredjepartsbehandling. Warning (ikke error) bevarer backward
+      compatibility. Locations er inventar-dokumentation — ikke i sig
+      selv en vurdering af lovligheden af en tredjelandsoverførsel.
+    verification: >
+      CLI semantic validation (PRIVACY-008) advarer om processors-entries
+      uden mindst én non-empty location.
+    automation: automated
+    references:
+      - gdpr/principles.md
+      - gdpr/privacy-by-design.md
+      - baseline/data-protection.md
+      - manifest/README.md
+
+  - id: SESS-001
+    title: Secure session handling
+    category: session-management
+    severity: critical
+    requirement: >
+      Sessions skal beskyttes mod session theft og fixation. Hvor cookies
+      anvendes til autentifikation/session, skal relevante browser
+      security-egenskaber anvendes, herunder HttpOnly, Secure og passende
+      SameSite-policy. Session identifiers skal regenereres/roteres når
+      sikkerhedskonteksten kræver det, eksempelvis ved authentication
+      eller privilege change.
+    rationale: >
+      Svage session-cookies og manglende rotation muliggør session theft
+      og fixation.
+    verification: >
+      Verificér cookie-attributter (HttpOnly, Secure, SameSite) hvor
+      cookies bruges til session/auth, og at session identifiers
+      regenereres ved authentication/privilege change hvor relevant.
+    automation: partially_automated
+    references:
+      - baseline/authentication.md
+      - baseline/application-security.md
+
+  - id: CSRF-001
+    title: Cross-site request forgery protection
+    category: session-management
+    severity: high
+    requirement: >
+      Cookie-authenticated state-changing requests skal være beskyttet mod
+      cross-site request forgery gennem framework/platform guarantees
+      eller eksplicit CSRF-beskyttelse. Det skal kunne dokumenteres hvilken
+      mekanisme der giver beskyttelsen.
+    rationale: >
+      Uden CSRF-beskyttelse kan en autentificeret brugers session misbruges
+      til uønskede state-changing handlinger.
+    verification: >
+      Identificér cookie-authenticated state-changing entry points og
+      verificér dokumenteret CSRF-beskyttelse (framework/platform eller
+      eksplicit).
+    automation: partially_automated
+    references:
+      - baseline/authentication.md
+      - baseline/api-security.md
+      - baseline/application-security.md
+
+  - id: SVC-001
+    title: Trusted machine and service callers
+    category: authentication
+    severity: high
+    requirement: >
+      Ikke-menneskelige callers såsom internal services, scheduled jobs,
+      CLI automation, cron jobs og webhooks må ikke få privileged access
+      alene fordi et endpoint er skjult eller svært at gætte. Caller
+      authenticity skal verificeres med en passende mekanisme. For inbound
+      third-party webhooks skal authenticity og, hvor relevant, replay
+      protection verificeres.
+    rationale: >
+      Machine/service entry points omgås ofte ved security-through-obscurity.
+      Webhooks uden autenticitetskontrol kan injicere falske events.
+    verification: >
+      Identificér machine/service/job/webhook entry points og verificér
+      caller authenticity; for third-party webhooks også authenticity og
+      relevant replay protection.
+    automation: partially_automated
+    references:
+      - baseline/authentication.md
+      - baseline/api-security.md
+      - baseline/operations.md
+
+  - id: NET-001
+    title: Encryption in transit
+    category: transport-security
+    severity: critical
+    requirement: >
+      Credentials, session information, persondata og andre sensitive data
+      skal transporteres via krypterede forbindelser over ikke-betroede
+      netværk. Applikationen skal bruge platform-/provider-understøttet
+      TLS eller tilsvarende sikre transportmekanismer.
+    rationale: >
+      Ukrypteret transport eksponerer credentials, sessions og persondata
+      for interception.
+    verification: >
+      Verificér at eksterne forbindelser der bærer sensitive data bruger
+      TLS eller tilsvarende sikre transportmekanismer.
+    automation: partially_automated
+    references:
+      - baseline/application-security.md
+      - baseline/operations.md
+      - baseline/data-protection.md
+
+  - id: ERR-001
+    title: Secure error handling
+    category: secure-design
+    severity: high
+    requirement: >
+      Klientvendte fejl og eksterne telemetry/error-systemer må ikke
+      utilsigtet afsløre stack traces, secrets, authentication material,
+      database credentials, unødvendige persondata eller interne
+      sikkerhedsdetaljer. Interne fejl skal kunne diagnosticeres uden at
+      eksponere følsomt materiale til klienten.
+    rationale: >
+      Fejlbeskeder og telemetry er hyppige lækagekanaler for secrets,
+      PII og interne detaljer, der hjælper angribere.
+    verification: >
+      Fremprovokér fejlscenarier og inspicér klientvendte responses samt
+      telemetry/error-tracking for sensitiv disclosure.
+    automation: partially_automated
+    references:
+      - baseline/application-security.md
+      - baseline/logging-and-audit.md
+      - baseline/secrets.md

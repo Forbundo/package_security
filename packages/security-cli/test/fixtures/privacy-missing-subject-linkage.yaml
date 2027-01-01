@@ -1,0 +1,22 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: privacy-missing-subject-linkage
+  name: Privacy Missing Subject Linkage
+  baseline_version: "0.3.0"
+personal_data_status: inventoried
+data_stores:
+  - id: primary-db
+    type: database
+    contains_personal_data: true
+personal_data:
+  - id: member-email
+    data_category: contact
+    classification: PERSONAL
+    purpose: Account contact
+    storage:
+      - primary-db
+    retention:
+      type: account_lifetime
+    erasure:
+      strategy: delete

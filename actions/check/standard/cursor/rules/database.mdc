@@ -1,0 +1,34 @@
+---
+description: Database/data-access — parametriseret SQL, authz før/med query, mindst nødvendig data
+globs:
+  - "**/prisma/**/*"
+  - "**/schema.prisma"
+  - "**/migrations/**/*"
+  - "**/repositories/**/*.{ts,tsx,js,jsx}"
+  - "**/db/**/*.{ts,tsx,js,jsx}"
+  - "**/database/**/*.{ts,tsx,js,jsx}"
+  - "**/*repository*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+<!-- Managed by @forbundo/security-cli. Do not edit directly; update the @forbundo/security-cli package and run `forbundo-security cursor sync`. -->
+
+# Database
+
+Controls: DB-001, INPUT-001, AUTHZ-004, DATA-002, DATA-007, SECRET-001.
+
+## Gør
+
+- Følg eksisterende ORM/data-access conventions (fx Prisma client).
+- Parametrisér dynamiske værdier — interpolér aldrig untrusted input i raw SQL.
+- Authorization **før** eller **som del af** resource query (AUTHZ-004).
+- Hent kun nødvendige felter; undgå brede persondata-reads (DATA-002).
+- Nye relationer til personer: planlæg subject linkage (DATA-007).
+- Destructive operations (delete/truncate/cascade) skal være eksplicitte.
+
+## Undlad
+
+- Migrations med secrets eller default credentials (SECRET-001).
+- Unødvendigt udvidede DB-privilegier (DB-001) — flag hvis privileges må udvides.
+
+Prisma (guidance): preferér query scoped til trusted caller-context, fx `where: { id, clubId: callerClubId }` efter authz — ikke `body.clubId` som authority.

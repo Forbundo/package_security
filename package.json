@@ -1,0 +1,12 @@
+{
+  "name": "forbundo-security",
+  "private": true,
+  "description": "Forbundos fælles sikkerhedsregler, kommando og GitHub-actions",
+  "license": "MIT",
+  "scripts": {
+    "setup": "npm ci --ignore-scripts --prefix packages/security-cli && npm ci --ignore-scripts --prefix actions/check",
+    "build": "npm run build --prefix actions/check",
+    "test": "npm test --prefix packages/security-cli && npm test --prefix actions/check && npm run test:scan",
+    "test:scan": "bash actions/scan/test/pr-commits.sh && bash actions/scan/test/policy.sh"
+  }
+}

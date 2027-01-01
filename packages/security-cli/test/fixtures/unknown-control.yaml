@@ -1,0 +1,9 @@
+schema_version: "1"
+manifest_status: draft
+application:
+  key: unknown-control
+  name: Unknown Control
+  baseline_version: "0.3.0"
+controls:
+  ZZZ-999:
+    status: implemented

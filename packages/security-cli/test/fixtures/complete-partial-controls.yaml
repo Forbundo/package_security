@@ -1,0 +1,38 @@
+schema_version: "1"
+manifest_status: complete
+application:
+  key: complete-partial
+  name: Complete Partial Controls
+  owner: Eksempelforbundet
+  environments:
+    - production
+  baseline_version: "0.3.0"
+entry_points:
+  - id: public-health
+    type: http
+    access: public
+authentication:
+  mode: none
+authorization:
+  model: none
+data_stores:
+  - id: primary-db
+    type: database
+    contains_personal_data: false
+personal_data_status: none
+personal_data: []
+data_subject_capabilities:
+  discover: not_applicable
+  export: not_applicable
+  rectify: not_applicable
+  erase: not_applicable
+  restrict: not_applicable
+logging:
+  personal_data_allowed: false
+  sensitive_personal_data_allowed: false
+audit:
+  enabled: false
+controls:
+  NET-001:
+    status: inherited
+    source: platform

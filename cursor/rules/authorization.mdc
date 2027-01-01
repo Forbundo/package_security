@@ -1,0 +1,32 @@
+---
+description: Server-side authorization — deny-by-default; client IDs er input, ikke authority
+globs:
+  - "**/authz/**/*.{ts,tsx,js,jsx}"
+  - "**/authorization/**/*.{ts,tsx,js,jsx}"
+  - "**/permission*/**/*.{ts,tsx,js,jsx}"
+  - "**/policy/**/*.{ts,tsx,js,jsx}"
+  - "**/guards/**/*.{ts,tsx,js,jsx}"
+  - "**/*authz*.{ts,tsx,js,jsx}"
+  - "**/*permission*.{ts,tsx,js,jsx}"
+  - "**/*policy*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+# Authorization
+
+Authentication ≠ authorization. Controls: AUTHZ-001, AUTHZ-002, AUTHZ-003, AUTHZ-004, SECURE-002, TEST-001.
+
+1. Håndhæv authorization server-side for alle resource-sensitive operationer.
+2. Deny-by-default — kun eksplicit policy-match giver adgang.
+3. Verificér konkret resource-relation (ejerskab, medlemskab, org/club/team, tenant) ud fra trusted caller identity + server-side data/policy.
+4. Client-provided `clubId` / `organizationId` / `userId` / `teamId` / `resourceId` / `role` er **input**, ikke authority (AUTHZ-003).
+5. Nye privileged routes/actions skal have eksplicit gate.
+6. Fail closed hvis authorization-state ikke kan afgøres.
+
+**Hard rule:** At skjule UI eller disable knapper er ikke authorization. Du må ikke “fikse” adgang ved kun at ændre klienten.
+
+## Negative tests (ved authz-ændring)
+
+- Anonymous → denied
+- Authenticated, forkert resource/tenant → denied
+- Korrekt role/resource → allowed
